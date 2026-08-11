@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>每日班级报告生成工具</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202124;
+      --muted: #68707c;
+      --line: #dfe5ec;
+      --soft: #f5f7fb;
+      --green: #147a54;
+      --green-soft: #ddf4e9;
+      --yellow: #fff1b8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: linear-gradient(150deg, rgba(221,244,233,.95), rgba(220,236,255,.78) 48%, rgba(255,224,234,.78)), var(--soft); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    button, input, select, textarea { font: inherit; }
+    button { border: 0; cursor: pointer; }
+    .app { width: min(100%, 760px); margin: 0 auto; padding: 14px 14px 92px; }
+    .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 8px 2px 14px; }
+    .eyebrow { margin: 0 0 3px; color: var(--green); font-size: 13px; font-weight: 700; }
+    h1, h2 { margin: 0; letter-spacing: 0; }
+    h1 { font-size: 28px; line-height: 1.1; }
+    h2 { font-size: 17px; }
+    .ghost, .symbol-bar button { min-height: 38px; border-radius: 8px; padding: 0 12px; background: rgba(255,255,255,.84); color: #1f3b31; border: 1px solid rgba(20,122,84,.24); white-space: nowrap; }
+    .panel { margin-bottom: 12px; padding: 14px; border: 1px solid rgba(223,229,236,.94); border-radius: 8px; background: rgba(255,255,255,.92); box-shadow: 0 14px 34px rgba(31,41,55,.1); }
+    .title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .title-row span { color: var(--green); font-size: 13px; font-weight: 700; }
+    .date-row, .field-grid, .student-grid, .work-grid, .mini-panel { display: grid; gap: 10px; }
+    .date-row { grid-template-columns: 1.18fr .88fr .88fr; margin-bottom: 10px; }
+    .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .student-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .mini-panel { gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(245,247,251,.7); }
+    .mini-panel h2 { font-size: 16px; }
+    label { display: grid; gap: 5px; min-width: 0; color: #3a414d; font-size: 13px; font-weight: 650; }
+    input, select, textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); outline: none; }
+    input, select { height: 40px; padding: 0 10px; }
+    textarea { min-height: 112px; padding: 10px; line-height: 1.45; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(20,122,84,.14); }
+    .symbol-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px; border-radius: 8px; background: var(--green-soft); color: #1f3b31; font-size: 13px; font-weight: 700; }
+    .reminder { margin: 12px 0 0; padding: 10px; border-radius: 8px; background: var(--yellow); color: #604800; font-size: 13px; font-weight: 750; line-height: 1.5; }
+    .output { min-height: 420px; white-space: pre-wrap; line-height: 1.62; font-size: 14px; }
+    .bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 760px); margin: 0 auto; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.9); border-top: 1px solid rgba(223,229,236,.95); backdrop-filter: blur(14px); }
+    .bottom button { min-height: 46px; border-radius: 8px; background: #ecf0f5; color: #263241; font-weight: 800; }
+    .bottom .primary { background: var(--green); color: #fff; }
+    @media (min-width: 720px) { .app { padding-top: 28px; } .field-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .mini-panel .field-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 380px) { .app { padding-left: 10px; padding-right: 10px; } .student-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero"><div><p class="eyebrow">思悦英语</p><h1>每日班级报告</h1></div><button class="ghost" id="symbolTopBtn" type="button">换符号</button></section>
+    <section class="panel">
+      <div class="title-row"><h2>基础信息</h2><span id="weekday">周五</span></div>
+      <div class="date-row"><select id="year" aria-label="年"><option value="2026">2026年</option></select><select id="month" aria-label="月"></select><select id="day" aria-label="日"></select></div>
+      <div class="field-grid">
+        <label>时间<select id="time"><option>A段08:30</option><option selected>B段12:00</option><option>C段14:50</option><option>D段18:00</option></select></label>
+        <label>校区<input id="campus" value="某校区"></label><label>教室<input id="classroom" value="305"></label><label>主讲<input id="teacher" value="老师A"></label><label>Level<input id="level" value="5R"></label>
+        <label>课程<select id="season"><option>暑期</option><option>春季</option><option>秋季</option><option>寒假</option></select></label><label>讲次<select id="lesson"></select></label><label>助教<input id="assistantName" value="助教A"></label>
+      </div>
+      <div class="symbol-bar"><span id="symbolPreview">当前等级符号：⭐⭐⭐ / ⭐⭐ / ⭐</span><button id="symbolBtn" type="button">随机换</button></div>
+    </section>
+    <section class="panel"><div class="work-grid">
+      <section class="mini-panel"><h2>Quiz</h2><div class="field-grid"><label>参评人数<input id="quizCount" value="11"></label><label>均分<input id="quizAverage" value="17.18"></label><label>满分<input id="quizFullScore" value="25"></label></div><div class="student-grid"><label>第一档<input id="quizStar3" value="同学A"></label><label>第二档<input id="quizStar2" value="同学B"></label><label>第三档<input id="quizStar1" value="同学C"></label></div><label>Quiz 高频错题<textarea id="quizErrors" rows="5">partA 的3.4.7小题
+partB 的1.2.3.4.5小题
+partC 的1.2.3.4.5.6小题错误稍多。</textarea></label></section>
+      <section class="mini-panel"><h2>能力手册</h2><div class="student-grid"><label>第一档<input id="abilityStar3" value="同学D"></label><label>第二档<input id="abilityStar2" value="同学E"></label><label>第三档<input id="abilityStar1" value="同学F"></label></div><label>能力手册 高频错题<textarea id="abilityErrors" rows="7">partA:1.4
+partB:3.4.11
+partC:1.2
+partE:1.3.4.5
+partF:1.4.6.7
+partG:1.2.3.4.5.6.8.9.10</textarea></label></section>
+    </div><p class="reminder" id="reminder"></p></section>
+    <section class="panel"><div class="title-row"><h2>生成结果</h2><span id="toast"></span></div><textarea id="output" class="output"></textarea></section>
+    <nav class="bottom"><button id="generateBtn" type="button">生成</button><button id="rerollBtn" type="button">换话术</button><button class="primary" id="copyBtn" type="button">复制</button></nav>
+  </main>
+  <script>
+    const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+    const lessonNumbers = ["二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六"];
+    const symbols = ["⭐", "🌟", "✨", "👍", "🏅", "💫", "🌈", "🔥"];
+    let symbol = "⭐";
+    const variants = {
+      intro: ["各位爸爸妈妈好，我是{season}的助教{assistantName}。今天是我们{season}的第{lesson}讲，先给大家简要总结一下孩子们今天的学习情况~", "各位爸爸妈妈好，我是{season}助教{assistantName}。今天我们完成了{season}第{lesson}讲的学习，下面和大家同步一下孩子们今天的课堂表现~", "爸爸妈妈们好，我是{season}的助教{assistantName}。今天是{season}第{lesson}讲，孩子们整体学习状态已为大家整理如下~", "各位爸爸妈妈好，我是助教{assistantName}。今天的{season}第{lesson}讲已经顺利完成，接下来给大家做一个简要反馈~", "爸爸妈妈们好，我是{assistantName}。今天孩子们完成了{season}第{lesson}讲的学习内容，课堂情况和练习反馈如下~", "各位家长好，我是{season}助教{assistantName}。今天第{lesson}讲的学习告一段落，给大家汇总一下孩子们的表现和需要订正的地方~"],
+      correction: ["主教老师已经随堂进行讲解啦，请大家结合群内作业解析仔细订正哦~", "以上题目主教老师已在课堂中带孩子们讲解过，请大家课后结合群内解析认真订正哦~", "这些易错点课堂上已经统一讲解，请爸爸妈妈提醒孩子对照解析完成订正和回顾~", "主教老师已经针对高频错题做了课堂讲解，课后请孩子们结合解析再巩固一遍哦~", "易错题部分今天课上已经重点梳理，请大家提醒孩子把订正落实到位~"],
+      tips: [["英语，与其说是一门课，不如说是一把钥匙。它试着为你打开一扇窗，让你看到故事的不同讲法，听到世界的另一种声音。背过的每一个单词，都是你未来地图上多亮起的一盏灯。", "请相信，你为英语付出的每一分“枯燥”，都在默默拓宽你人生的“带宽”。接下来的新学期，愿你们带着在这里练就的“语言韧性”，去解锁更广阔的地图。"], ["语言学习的进步，常常藏在一次次看似重复的练习里。今天多读懂的一个句子、多记牢的一个表达，都会在未来某个时刻悄悄帮上忙。", "希望孩子们继续保持这份耐心和好奇，把课堂上的积累一点点带进真实的阅读和表达中。新学期也请带着这份节奏，稳稳向前。"], ["英语学习不是一口气跑到终点，而是每天给自己多打开一点空间。单词、句型、阅读和表达，都会在持续练习里慢慢连成一张更清晰的网。", "也请孩子们相信，现在认真订正过的每一道题，都会变成之后更稳定的判断力。愿大家在新的学习阶段里继续多听、多读、多表达。"], ["学英语的过程里，真正重要的不只是分数，还有孩子愿意开口、愿意理解、愿意反复打磨的能力。每一次积累，都是在给未来的自己添一份底气。", "接下来也希望孩子们把课堂上的收获带回到日常练习中，用更扎实的基础，迎接更丰富的阅读和表达。"], ["英语是一种工具，也是一种看世界的方式。孩子们今天掌握的词汇、句型和解题思路，都会慢慢变成他们读懂更多内容的能力。", "希望大家继续保持认真和专注，把每一次订正都当作一次补强。新学期里，我们一起继续积累、继续进步。"]],
+      ending: ["Think Better，Enjoy More  我们，下期再见～🥳", "Think Better，Enjoy More  我们下次课见～🥳", "Think Better，Enjoy More  期待下次继续见证孩子们的进步～🥳", "Think Better，Enjoy More  我们下一讲继续加油～🥳"]
+    };
+    function value(id) { return document.getElementById(id).value.trim(); }
+    function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+    function fill(text, data) { return text.replace(/\{(\w+)\}/g, (_, key) => data[key] || ""); }
+    function daysInMonth(year, month) { return new Date(Number(year), Number(month), 0).getDate(); }
+    function weekday() { return weekdays[new Date(Number(value("year")), Number(value("month")) - 1, Number(value("day"))).getDay()]; }
+    function lessonIndex() { return lessonNumbers.indexOf(value("lesson")) + 2; }
+    function reminderText() { return `记得在智慧教室上传能力手册附件哦～今天是第${lessonIndex()}讲，应批改和上传第${Math.max(1, lessonIndex() - 1)}讲哦～～`; }
+    function errorLines(text) { return text.split(/\n+/).map(line => line.trim()).filter(Boolean).map(line => line.startsWith("💭") ? line : `💭${line}`).join("\n"); }
+    function starLines(prefix) { const rows = [[`🥇${symbol.repeat(3)}`, value(`${prefix}Star3`)], [`🥈${symbol.repeat(2)}`, value(`${prefix}Star2`)], [`🥉${symbol}`, value(`${prefix}Star1`)]]; return rows.filter(([, name]) => name).map(([rank, name]) => `${rank}${name}`).join("\n"); }
+    function setToast(text) { const toast = document.getElementById("toast"); toast.textContent = text; clearTimeout(window.toastTimer); window.toastTimer = setTimeout(() => toast.textContent = "", 2200); }
+    function updateDate() { const max = daysInMonth(value("year"), value("month")); const day = document.getElementById("day"); const current = Math.min(Number(day.value || 7), max); day.innerHTML = ""; for (let i = 1; i <= max; i++) day.append(new Option(`${i}日`, String(i))); day.value = String(current); document.getElementById("weekday").textContent = weekday(); updateReminder(); }
+    function updateReminder() { document.getElementById("reminder").textContent = reminderText(); }
+    function updateSymbol() { document.getElementById("symbolPreview").textContent = `当前等级符号：${symbol.repeat(3)} / ${symbol.repeat(2)} / ${symbol}`; }
+    function randomSymbol() { const choices = symbols.filter(item => item !== symbol); symbol = pick(choices); updateSymbol(); generate(); setToast("符号已更换"); }
+    function generate() { const tips = pick(variants.tips); const data = { season: value("season"), assistantName: value("assistantName"), lesson: value("lesson") }; const lines = [`🟠${value("year")} 年${Number(value("month"))}月${Number(value("day"))}日`, `🕝${weekday()}: ${value("time")}`, `🏠${[value("campus"), value("classroom")].filter(Boolean).join("-")}`, `👩‍🏫Teacher:${value("teacher")}`, `📕Level:${value("level")}`, fill(pick(variants.intro), data), "", "🟡第一部分:课前测", `🌠本节课参评人数:${value("quizCount")}人`, `✅均分：${[value("quizAverage"), value("quizFullScore")].filter(Boolean).join("/")}`, "🎉课前测之星", starLines("quiz"), "", "🟢高频错题集锦❗❗", errorLines(value("quizErrors")) || "💭暂无", "", "🔵第二部分:课后巩固完成情况", "🎉本次能力手册之星", starLines("ability"), "", "🟣高频错题集锦❗❗", errorLines(value("abilityErrors")) || "💭暂无", "", reminderText(), "", pick(variants.correction), "", "Tips:", tips[0], "", tips[1], "", pick(variants.ending)]; document.getElementById("output").value = lines.filter((line, index, arr) => !(line === "" && arr[index - 1] === "")).join("\n"); setToast("已生成"); }
+    async function copyReport() { const text = document.getElementById("output").value; try { await navigator.clipboard.writeText(text); setToast("已复制"); } catch { document.getElementById("output").select(); document.execCommand("copy"); setToast("已选中"); } }
+    function init() { for (let i = 1; i <= 12; i++) document.getElementById("month").append(new Option(`${i}月`, String(i))); document.getElementById("month").value = "8"; lessonNumbers.forEach((lesson, index) => document.getElementById("lesson").append(new Option(`第${index + 2}讲`, lesson))); document.getElementById("lesson").value = "十五"; updateDate(); updateSymbol(); generate(); ["year", "month"].forEach(id => document.getElementById(id).addEventListener("change", () => { updateDate(); generate(); })); ["day", "lesson"].forEach(id => document.getElementById(id).addEventListener("change", () => { document.getElementById("weekday").textContent = weekday(); updateReminder(); generate(); })); document.querySelectorAll("input, select, textarea").forEach(el => { if (!["year", "month", "day", "lesson"].includes(el.id)) el.addEventListener("input", generate); }); document.getElementById("symbolBtn").addEventListener("click", randomSymbol); document.getElementById("symbolTopBtn").addEventListener("click", randomSymbol); document.getElementById("generateBtn").addEventListener("click", generate); document.getElementById("rerollBtn").addEventListener("click", generate); document.getElementById("copyBtn").addEventListener("click", copyReport); }
+    init();
+  </script>
+</body>
+</html>
